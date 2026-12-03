@@ -1,0 +1,7 @@
+node_modules/
+web/dist/
+# Pruebas y descartes de IA (pesados); las entregas aprobadas sí se guardan
+.docs/recursos/ia/pendientes/
+.playwright-mcp/
+# Caché del plugin de diseño Impeccable (se recrea solo)
+.impeccable/

@@ -1,0 +1,34 @@
+/* Tokens de diseño: el único lugar con colores, letras y medidas.
+   Colores del logo muestreados: lima #DBEE78, verde #02B17F, naranja #FF9E53. */
+:root {
+  --lienzo: #f7f7e9;          /* crema con toque de lima, nunca blanco puro */
+  --panel: #eef2d4;
+  --lima: #dbee78;            /* fondo del logo */
+  --verde-logo: #02b17f;      /* letras del logo: solo títulos grandes y detalles */
+  --texto: #1c3a1e;           /* verde oscuro para leer */
+  --texto-2: #4c5c44;
+  --filete: #d9dcc1;
+  --acento: #c8321a;          /* rojo chamoy: SOLO pedir y el foco */
+  --acento-hover: #a92713;
+  --sobre-acento: #fffbea;
+  --mango: #ff9e53;           /* salpicaduras del logo: un detalle por sección */
+  --lienzo-rgb: 247 247 233;  /* = --lienzo, para transparencias */
+  --texto-rgb: 28 58 30;      /* = --texto, para sombras y velos */
+  --sombra-texto: 0 1px 2px rgb(var(--lienzo-rgb) / .95), 0 3px 14px rgb(var(--lienzo-rgb) / .85), 0 10px 40px rgb(var(--lienzo-rgb) / .8);
+
+  --letra-titulo: 'Bricolage Grotesque', system-ui, sans-serif;
+  --letra-texto: 'Figtree', system-ui, sans-serif;
+  --letra-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --margen: clamp(18px, 4vw, 56px);
+  --radio: 18px;
+  --radio-pildora: 999px;
+
+  --curva: cubic-bezier(.22, 1, .36, 1);
+  --curva-entrada: cubic-bezier(.16, 1, .3, 1);
+  --rapido: 160ms;
+  --medio: 320ms;
+  --lento: 640ms;
+
+  --alto-hero: 1000vh;        /* distancia de scroll del video (≈ 14,5 s de video) */
+}
