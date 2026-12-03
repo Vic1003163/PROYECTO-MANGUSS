@@ -20,6 +20,8 @@ Rutas desde la raíz `C:\PROYECTO MANGUSS`.
 | Cambiar el video o las imágenes del inicio | `web/public/video/`, `web/public/img/` (originales: `.docs/recursos/ia/entregas/`) |
 | Ver los prompts de K0–K3 y V1–V3 | `.docs/PAQUETE-DISENO.md` §4 |
 | Probar que todo sigue bien | dentro de `web/`: `npm test` |
+| Publicar los cambios en internet | dentro de `web/`: `npm run build` y luego `npx wrangler@4 pages deploy dist --project-name manguss --branch main --commit-dirty=true` → https://manguss.pages.dev |
+| Cambiar la dirección pública o la imagen al compartir | `web/config/negocio.js` → `urlPublica` · `web/public/img/compartir.jpg` |
 
 ## Qué es cada carpeta
 | Carpeta | Qué es |

@@ -208,6 +208,11 @@ export function cabeza() {
 <meta name="description" content="${esc(T.seo.descripcion)}">
 <meta property="og:title" content="${esc(T.seo.titulo)}">
 <meta property="og:description" content="${esc(T.seo.descripcion)}">
-<!-- DEPLOY STEP: og:image y og:url con la URL pública al publicar -->
-<meta property="og:image" content="/img/k3.webp">`;
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_CO">
+<meta property="og:url" content="${NEGOCIO.urlPublica}/">
+<meta property="og:image" content="${NEGOCIO.urlPublica}/img/compartir.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="canonical" href="${NEGOCIO.urlPublica}/">`;
 }
