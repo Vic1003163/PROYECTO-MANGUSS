@@ -3,31 +3,119 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { TEXTOS } from '../config/textos.js';
-import { abiertoAhora } from '../config/negocio.js';
+import { abiertoAhora, NEGOCIO } from '../config/negocio.js';
+import { porId, CATEGORIAS, DESTACADOS } from '../config/menu.js';
+import { precio, etiquetas } from './plantilla.js';
+import { iniciarFisica } from './pie-fisica.js';
 
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const finoPuntero = matchMedia('(pointer: fine)').matches;
+let lenis = null;
 
 export function iniciarMovimiento() {
+  apertura();
   navegacion();
-  somos();
-  arma();      // las secciones fijas se crean ANTES de Lenis (si no, la página se traba)
+  vasoInicio();
+  destacados(); // las secciones fijas se crean ANTES de Lenis (si no, la página se traba)
+  cinta();
+  momentos();
   acidometro();
   carta();
+  numeros();
   resena();
   pie();
   dibujos();
+  titulos();
   estadoLocal();
   pausarOculto();
 
   if (!reduce) {
-    const lenis = new Lenis({ anchors: true });
+    // scroll rápido: poca inercia y la rueda rinde un poco más que el scroll nativo
+    lenis = new Lenis({ anchors: true, lerp: 0.18, wheelMultiplier: 1.15 });
     lenis.on('scroll', ScrollTrigger.update);
     gsap.ticker.add((t) => lenis.raf(t * 1000));
     gsap.ticker.lagSmoothing(0);
   }
   document.fonts?.ready.then(() => ScrollTrigger.refresh());
+}
+
+const irA = (y) => (lenis ? lenis.scrollTo(y, { duration: 0.8 }) : scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' }));
+
+// Apertura: dura 1,3 s (CSS) y se quita sola; nunca bloquea el scroll ni los clics
+function apertura() {
+  const el = document.querySelector('.apertura');
+  if (!el) return;
+  if (reduce) { el.remove(); return; }
+  setTimeout(() => el.remove(), 1400); // tope duro: la apertura nunca pasa de 1,5 s
+}
+
+// Three.js pesa ~150 KB comprimido: se baja aparte, sin frenar el primer pintado
+const cargarVaso = () => import('./vaso3d.js').then((m) => m.crearVaso).catch(() => () => ({ cambiar() {}, inclinar() {}, girar() {} }));
+
+// Vaso 3D del inicio: sigue al mouse
+function vasoInicio() {
+  const p = porId('maracumanguss');
+  cargarVaso().then((crear) => crear(document.querySelector('[data-vaso="hero"]'), { etiquetas: [{ nombre: p.nombre, color: '--maracuya' }], seguirPuntero: true }).inclinar(-8));
+}
+
+// Destacados: fijo mientras la página baja; un hito por producto (color, nombre, vaso que gira y cambia etiqueta)
+function destacados() {
+  const s = document.querySelector('.destacados');
+  const fija = s.querySelector('.dest-fijo');
+  const lista = DESTACADOS.map((d) => ({ ...d, p: porId(d.id) }));
+  const q = (k) => s.querySelector(`[data-dest-${k}]`);
+  const botones = [...s.querySelectorAll('[data-dest]')];
+  const circulo = s.querySelector('.dest-circulo');
+  let vaso = { cambiar() {} }; // el 3D llega después (código aparte); mientras, los textos ya cambian
+  cargarVaso().then((crear) => { vaso = crear(s.querySelector('[data-vaso="destacados"]'), { etiquetas: lista.map((d) => ({ nombre: d.p.nombre, color: d.color })), inicial: actual }); });
+  let actual = 0, tFondo = null;
+  const mostrar = (i) => {
+    if (i === actual) return;
+    const d = lista[i];
+    // el color nuevo se abre en círculo desde el vaso y luego queda de fondo
+    circulo.style.setProperty('--color', `var(${d.color})`);
+    circulo.classList.remove('abre'); void circulo.offsetWidth; circulo.classList.add('abre');
+    clearTimeout(tFondo);
+    tFondo = setTimeout(() => fija.style.setProperty('--color', `var(${d.color})`), reduce ? 0 : 600);
+    vaso.cambiar(i);
+    q('nombre').textContent = d.p.nombre;
+    q('titulo').textContent = d.p.nombre;
+    q('desc').textContent = d.p.desc;
+    q('precio').textContent = precio(d.p.precio);
+    q('pedir').dataset.verProducto = d.id;
+    q('foto').src = `/productos/${d.id}.webp`;
+    botones.forEach((b, j) => (j === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+    fija.classList.remove('cambia'); void fija.offsetWidth; fija.classList.add('cambia');
+    actual = i;
+  };
+  const n = lista.length;
+  const st = ScrollTrigger.create({
+    trigger: s, start: 'top top', end: 'bottom bottom', pin: fija, pinSpacing: false,
+    onUpdate: (t) => { if (!reduce) mostrar(Math.min(n - 1, Math.floor(t.progress * n))); }, // reducir movimiento: sección quieta, solo cambia con el selector
+  });
+  // el selector lleva el scroll al hito de ese producto
+  botones.forEach((b) => b.addEventListener('click', () => {
+    const i = +b.dataset.dest;
+    mostrar(i);
+    irA(st.start + (st.end - st.start) * ((i + 0.5) / n));
+  }));
+}
+
+// Cinta: dos filas que corren en sentidos opuestos, pegadas al scroll
+function cinta() {
+  if (reduce) return;
+  document.querySelectorAll('.cinta-fila').forEach((f, i) => {
+    gsap.fromTo(f, { xPercent: i ? -33.3 : 0 }, { xPercent: i ? 0 : -33.3, ease: 'none', scrollTrigger: { trigger: '.cinta', start: 'top bottom', end: 'bottom top', scrub: true } });
+  });
+}
+
+// Momentos: cada línea gigante avanza de lado con el scroll (una hacia cada lado)
+function momentos() {
+  if (reduce) return;
+  document.querySelectorAll('.momento').forEach((m) => {
+    const lado = +m.dataset.lado;
+    gsap.fromTo(m, { xPercent: 14 * lado }, { xPercent: -14 * lado, ease: 'none', scrollTrigger: { trigger: m, start: 'top bottom', end: 'bottom top', scrub: true } });
+  });
 }
 
 function navegacion() {
@@ -42,141 +130,141 @@ function navegacion() {
   }, { passive: true });
 }
 
-function somos() {
-  const p = document.querySelector('[data-palabras]');
-  // envuelve cada palabra (sin tocar las mini fotos)
-  [...p.childNodes].forEach((n) => {
-    if (n.nodeType !== 3) return;
-    const frag = document.createDocumentFragment();
-    n.textContent.split(/(\s+)/).forEach((t) => {
-      if (!t.trim()) { frag.append(t); return; }
-      const s = document.createElement('span'); s.className = 'palabra'; s.textContent = t; frag.append(s);
-    });
-    n.replaceWith(frag);
-  });
-  const palabras = p.querySelectorAll('.palabra, .mini');
-  if (!reduce) {
-    gsap.from(palabras, { yPercent: 60, opacity: 0, duration: 0.7, ease: 'power3.out', stagger: 0.022, scrollTrigger: { trigger: p, start: 'top 75%' } });
-  }
-
-  // hilos curvos de 1 px desde palabras del texto hasta cada nota del margen
-  const svg = document.querySelector('.somos .hilos');
-  const notas = [...document.querySelectorAll('.somos .nota')];
-  const seccion = document.querySelector('.somos');
-  const anclas = [0.12, 0.45, 0.8].map((f) => palabras[Math.floor(f * (palabras.length - 1))]);
-  const dibujar = () => {
-    if (!finoPuntero || innerWidth < 900) { svg.replaceChildren(); return; }
-    const caja = seccion.getBoundingClientRect();
-    svg.setAttribute('viewBox', `0 0 ${caja.width} ${caja.height}`);
-    svg.innerHTML = notas.map((n, i) => {
-      // el hilo sale del final de la línea donde está la palabra ancla
-      const y0 = anclas[i].getBoundingClientRect().top;
-      const a = [...palabras].map((w) => w.getBoundingClientRect()).filter((r) => Math.abs(r.top - y0) < 12).reduce((m, r) => (r.right > m.right ? r : m));
-      const d = n.querySelector('.punto').getBoundingClientRect();
-      const x1 = a.right - caja.left + 6, y1 = a.top + a.height * 0.55 - caja.top;
-      const x2 = d.left - caja.left + 4, y2 = d.top + d.height / 2 - caja.top;
-      const mx = (x1 + x2) / 2;
-      return `<path d="M${x1} ${y1} C ${mx} ${y1 + 40}, ${mx} ${y2 - 20}, ${x2} ${y2}" pathLength="1"/>`;
-    }).join('');
-    svg.querySelectorAll('path').forEach((path, i) => {
-      if (reduce) return;
-      gsap.fromTo(path, { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: 'none', scrollTrigger: { trigger: seccion, start: `top+=${i * 60} 70%`, end: `top+=${i * 60 + 220} 40%`, scrub: true } });
-      gsap.fromTo(notas[i], { opacity: 0, x: 12 }, { opacity: 1, x: 0, scrollTrigger: { trigger: seccion, start: `top+=${i * 60 + 200} 45%`, toggleActions: 'play none none reverse' } });
-    });
-  };
-  ScrollTrigger.addEventListener('refreshInit', () => svg.replaceChildren());
-  ScrollTrigger.addEventListener('refresh', dibujar);
-  dibujar();
-}
-
-function arma() {
-  const s = document.querySelector('.arma');
-  const tira = s.querySelector('.tira');
-  const cuadros = [...tira.children];
-  const pasos = [...s.querySelectorAll('.regla li')];
-  const lleno = s.querySelector('.regla-lleno');
-  const marcar = (i) => { cuadros.forEach((c, j) => c.classList.toggle('activo', j === i)); pasos.forEach((p, j) => p.classList.toggle('activo', j === i)); };
-  marcar(0);
-  if (reduce || innerWidth < 900) return;
-  // la tira se desliza para que el cuadro activo pase por el centro, sin dejar vacío en las puntas
-  const desplazar = () => -(tira.scrollWidth - tira.parentElement.clientWidth);
-  gsap.timeline({
-    scrollTrigger: {
-      trigger: s, start: 'top top', end: () => `+=${innerHeight * 2.6}`, pin: s.querySelector('.arma-fijo'), scrub: 0.6, invalidateOnRefresh: true,
-      onUpdate: (st) => { lleno.style.transform = `scaleX(${st.progress})`; marcar(Math.min(cuadros.length - 1, Math.floor(st.progress * cuadros.length))); },
-    },
-  }).to(tira, { x: desplazar, ease: 'none' });
-}
-
+// Ácidómetro: se sube manteniendo presionado y se QUEDA donde sueltas (no hace falta llegar al final).
+// "Empezar de nuevo" lo baja a cero para probar otro nivel. Los productos abren la ventana de pedido.
 function acidometro() {
   const s = document.querySelector('.acido');
   const boton = s.querySelector('[data-sostener]');
+  const texto = s.querySelector('[data-acido-texto]');
+  const reiniciar = s.querySelector('[data-acido-reiniciar]');
+  const estado = s.querySelector('[data-acido-estado]');
   const medidor = s.querySelector('.acido-medidor');
   const niveles = [...s.querySelectorAll('.nivel')];
+  const nombres = [...medidor.querySelectorAll('li')].map((li) => li.textContent);
   const n = niveles.length;
-  let valor = 0, sosteniendo = false, raf = null, ultimo = 0;
+  const fila = s.querySelector('.acido-niveles');
+  let valor = 0, sosteniendo = false, raf = null, nivelAntes = 0, t0 = 0, base = 0;
+  // el ácido sube con el TIEMPO presionado (no por cuadro): igual en un celular lento o con la pestaña frenada
+  const medir = () => { if (sosteniendo) valor = Math.min(1, base + (performance.now() - t0) / 2400); };
   const pintar = () => {
-    medidor.style.setProperty('--v', valor);
-    const nivel = Math.min(n, Math.floor(valor * n + 0.001));
+    s.style.setProperty('--v', valor);
+    // cualquier toque ya cuenta como el primer nivel: se puede parar en cualquiera de los 4
+    const nivel = valor <= 0 ? 0 : Math.min(n, Math.ceil(valor * n - 0.001));
     medidor.setAttribute('aria-valuenow', nivel);
     niveles.forEach((el, i) => el.classList.toggle('encendido', i < nivel));
     s.classList.toggle('al-fondo', nivel === n);
+    s.classList.toggle('invita', valor === 0 && !sosteniendo);
+    if (nivel > nivelAntes) {
+      navigator.vibrate?.(25); // un toquecito en el celular por cada nivel
+      // celular: la fila de niveles se desliza sola hasta el nivel que se acaba de encender
+      if (fila.scrollWidth > fila.clientWidth) fila.scrollTo({ left: niveles[nivel - 1].offsetLeft - niveles[0].offsetLeft, behavior: reduce ? 'auto' : 'smooth' });
+    }
+    nivelAntes = nivel;
+    return nivel;
   };
-  const tick = (t) => {
-    const dt = Math.min(64, t - (ultimo || t)); ultimo = t;
-    valor = sosteniendo ? Math.min(1, valor + dt / 2400) : Math.max(0, valor - dt / 1600);
+  const tick = () => {
+    raf = null;
+    if (!sosteniendo) return; // ya soltaron: este cuadro pendiente no suma ácido
+    medir(); pintar();
+    if (valor < 1) raf = requestAnimationFrame(tick); else soltar();
+  };
+  function empezar(e) {
+    e.preventDefault();
+    if (valor >= 1) return;
+    sosteniendo = true; t0 = performance.now(); base = valor; texto.textContent = TEXTOS.acido.subiendo; s.classList.add('subiendo');
+    if (!raf) raf = requestAnimationFrame(tick);
+  }
+  function soltar() {
+    if (!sosteniendo) return;
+    medir(); sosteniendo = false; s.classList.remove('subiendo');
+    valor = Math.max(valor, 0.001);
+    const nivel = pintar();
+    valor = nivel / n; // el medidor se acomoda al final del nivel donde soltaste
     pintar();
-    if ((sosteniendo && valor < 1) || (!sosteniendo && valor > 0 && valor < 1)) raf = requestAnimationFrame(tick);
-    else { raf = null; ultimo = 0; }
-  };
-  const empezar = (e) => { e.preventDefault(); sosteniendo = true; if (!raf) raf = requestAnimationFrame(tick); };
-  const soltar = () => { sosteniendo = false; if (!raf) raf = requestAnimationFrame(tick); };
-  if (reduce) { valor = 1; pintar(); boton.hidden = true; return; }
+    texto.textContent = TEXTOS.acido.boton;
+    estado.textContent = nivel === n ? TEXTOS.acido.listo : nivel ? TEXTOS.acido.nivel(nombres[nivel - 1]) : '';
+    reiniciar.hidden = valor === 0;
+  }
   boton.addEventListener('pointerdown', empezar);
   ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => boton.addEventListener(ev, soltar));
+  boton.addEventListener('contextmenu', (e) => e.preventDefault()); // el toque largo no abre el menú del celular
   boton.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) empezar(e); });
   boton.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') soltar(); });
+  reiniciar.addEventListener('click', () => {
+    valor = 0; nivelAntes = 0; pintar(); estado.textContent = ''; reiniciar.hidden = true;
+    fila.scrollTo({ left: 0, behavior: reduce ? 'auto' : 'smooth' });
+    boton.focus();
+  });
   pintar();
 }
 
+// Carta: carrusel 3D por categoría. La foto del centro abre la ventana de pedido; las de los lados avanzan.
 function carta() {
   const s = document.querySelector('.carta');
-  const filas = [...s.querySelectorAll('.fila')];
+  const carrusel = s.querySelector('[data-carrusel]');
+  const fotos = s.querySelector('.carrusel-fotos');
+  const items = [...fotos.children];
   const filtros = [...s.querySelectorAll('[data-filtro]')];
-  const cuenta = s.querySelector('[data-cuenta]');
+  const info = s.querySelector('[data-info]');
+  const q = (k) => s.querySelector(`[data-info-${k}]`);
+  let lista = [], i = 0;
+  const pintar = () => {
+    const n = lista.length;
+    items.forEach((li) => { li.dataset.pos = 'fuera'; });
+    lista.forEach((li, j) => {
+      const d = (j - i + n) % n;
+      li.dataset.pos = d === 0 ? 'centro' : d === 1 ? 'der' : d === n - 1 ? 'izq' : 'fuera';
+    });
+    items.forEach((li) => { li.querySelector('button').tabIndex = li.dataset.pos === 'centro' ? 0 : -1; });
+    const p = porId(lista[i].dataset.id);
+    q('nombre').textContent = p.nombre;
+    q('precio').textContent = precio(p.precio);
+    q('desc').textContent = p.desc;
+    q('tags').innerHTML = etiquetas(p);
+    q('pedir').dataset.verProducto = p.id;
+    q('pos').textContent = TEXTOS.carta.posicion(i + 1, n);
+    info.classList.remove('cambia'); void info.offsetWidth; info.classList.add('cambia');
+  };
+  const ir = (d) => { i = (i + d + lista.length) % lista.length; pintar(); };
   const filtrar = (cat) => {
-    let n = 0;
-    filas.forEach((f) => { const ver = cat === 'todo' || f.dataset.cat === cat; f.hidden = !ver; n += ver; });
+    lista = items.filter((li) => li.dataset.cat === cat); i = 0;
     filtros.forEach((b) => { const on = b.dataset.filtro === cat; b.classList.toggle('activa', on); b.setAttribute('aria-pressed', on); });
-    cuenta.textContent = TEXTOS.carta.contador(n);
-    ScrollTrigger.refresh();
+    q('cat').textContent = CATEGORIAS.find((c) => c.id === cat)?.nombre ?? '';
+    pintar();
   };
   filtros.forEach((b) => b.addEventListener('click', () => filtrar(b.dataset.filtro)));
-  document.querySelectorAll('[data-filtro-ir]').forEach((a) => a.addEventListener('click', () => filtrar(a.dataset.filtroIr)));
-  document.querySelectorAll('[data-ir-producto]').forEach((a) => a.addEventListener('click', () => filtrar('todo')));
-
-  // la foto del producto sigue al cursor (solo con mouse)
-  if (!finoPuntero) return;
-  const img = s.querySelector('.foto-cursor');
-  const qx = gsap.quickTo(img, 'x', { duration: 0.55, ease: 'power3' });
-  const qy = gsap.quickTo(img, 'y', { duration: 0.55, ease: 'power3' });
-  let actual = null;
-  const mostrar = (fila) => {
-    if (fila === actual) return; actual = fila;
-    img.src = fila.dataset.foto;
-    gsap.to(img, { scale: 1, opacity: 1, rotate: (Math.random() - 0.5) * 10, duration: 0.35, ease: 'power3.out' });
-  };
-  s.querySelector('.filas').addEventListener('pointermove', (e) => {
-    const fila = e.target.closest('.fila');
-    if (fila) mostrar(fila);
-    qx(e.clientX + 140); qy(e.clientY - img.offsetHeight / 2);
+  s.querySelector('[data-anterior]').addEventListener('click', () => ir(-1));
+  s.querySelector('[data-siguiente]').addEventListener('click', () => ir(1));
+  // flechas del teclado solo con el foco dentro del carrusel (no secuestran la página)
+  carrusel.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); ir(-1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); ir(1); }
   });
-  const ocultar = () => { actual = null; gsap.to(img, { scale: 0.6, opacity: 0, duration: 0.3 }); };
-  s.querySelector('.filas').addEventListener('pointerleave', ocultar);
-  // si se sale de la lista con la rueda (sin mover el mouse) la foto no debe quedarse pegada
-  ScrollTrigger.create({ trigger: s.querySelector('.filas'), start: 'top bottom', end: 'bottom top', onLeave: ocultar, onLeaveBack: ocultar });
-  addEventListener('scroll', () => { if (actual && !actual.matches(':hover')) ocultar(); }, { passive: true });
-  gsap.set(img, { opacity: 0, scale: 0.6, position: 'fixed', left: 0, top: 0 });
+  // deslizar con el dedo o el mouse; tocar una foto de los lados la trae al centro
+  let x0 = null, arrastro = false;
+  fotos.addEventListener('pointerdown', (e) => { x0 = e.clientX; arrastro = false; });
+  fotos.addEventListener('pointerup', (e) => {
+    if (x0 === null) return;
+    const dx = e.clientX - x0; x0 = null;
+    if (Math.abs(dx) > 40) { arrastro = true; ir(dx < 0 ? 1 : -1); }
+  });
+  fotos.addEventListener('click', (e) => {
+    const li = e.target.closest('.producto');
+    if (arrastro || (li && li.dataset.pos !== 'centro')) {
+      e.stopPropagation(); // no abre la ventana de pedido
+      if (!arrastro && li) ir(li.dataset.pos === 'der' ? 1 : -1);
+      arrastro = false;
+    }
+  });
+  filtrar(CATEGORIAS[0].id);
+}
+
+// Números gigantes: entran una vez, desenfocados de lado, como algo que llegó rápido
+function numeros() {
+  const obs = new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.isIntersecting) { e.target.classList.add('visto'); obs.unobserve(e.target); }
+  }), { threshold: 0.4 });
+  document.querySelectorAll('.cifra').forEach((c) => obs.observe(c));
 }
 
 function resena() {
@@ -188,6 +276,12 @@ function resena() {
 }
 
 function pie() {
+  // vasos de los destacados y redes que caen con física; tocar un vaso abre su ventana de pedido
+  const tam = innerWidth < 900 ? 74 : 112;
+  iniciarFisica(document.querySelector('[data-fisica]'), [
+    ...DESTACADOS.map((d) => ({ tipo: 'producto', id: d.id, img: `/productos/${d.id}.webp`, etiqueta: porId(d.id).nombre, tam })),
+    ...['instagram', 'tiktok', 'rappi'].map((r) => ({ tipo: 'red', href: NEGOCIO[r], etiqueta: TEXTOS.pie.redes[r], tam: tam * 0.8 })),
+  ]);
   if (reduce) return;
   gsap.from('.pie-letras', { yPercent: 55, ease: 'none', scrollTrigger: { trigger: '.pie', start: 'top bottom', end: 'bottom bottom', scrub: true } });
 }
@@ -200,10 +294,34 @@ function dibujos() {
   });
 }
 
+// títulos de las secciones: cada palabra sube desde abajo, recortada, al entrar en pantalla (también en celular)
+function titulos() {
+  if (reduce) return;
+  document.querySelectorAll('main .titulo, .pie .titulo').forEach((t) => {
+    [...t.childNodes].forEach((n) => {
+      if (n.nodeType !== 3) return;
+      const frag = document.createDocumentFragment();
+      n.textContent.split(/(\s+)/).forEach((w) => {
+        if (!w.trim()) { frag.append(w); return; }
+        const caja = document.createElement('span'); caja.className = 'sube';
+        const s = document.createElement('span'); s.textContent = w;
+        caja.append(s); frag.append(caja);
+      });
+      n.replaceWith(frag);
+    });
+    gsap.from(t.querySelectorAll('.sube > span'), { yPercent: 110, duration: 0.8, ease: 'power4.out', stagger: 0.06, scrollTrigger: { trigger: t, start: 'top 88%' } });
+  });
+}
+
 function estadoLocal() {
   const el = document.querySelector('[data-estado]');
   const pintar = () => { const a = abiertoAhora(); el.textContent = a ? TEXTOS.local.abierto : TEXTOS.local.cerrado; el.classList.toggle('abierto', a); };
   pintar(); setInterval(pintar, 60000);
+  // reloj de Popayán (hora de Colombia), como el de la referencia: los dos puntos parpadean con CSS
+  const h = document.querySelector('[data-reloj-h]'), m = document.querySelector('[data-reloj-m]');
+  const hora = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const reloj = () => { const [hh, mm] = hora.format(new Date()).split(':'); h.textContent = hh; m.textContent = mm; };
+  reloj(); setInterval(reloj, 1000);
 }
 
 function pausarOculto() {

@@ -4,57 +4,77 @@
 export const TEXTOS = {
   seo: {
     titulo: 'MANGUSS · Mango biche, granizados y micheladas en Popayán',
-    descripcion: 'Bocas aguadas en 3, 2, 1. Mango biche con limón, sal, chamoy y Tajín, granizados, micheladas y pepinos lokos. A domicilio en Popayán o en Ciudad Jardín.',
+    descripcion: 'Mango biche con limón, sal, chamoy y Tajín, granizados como el Maracumanguss, micheladas y pepinos lokos. A domicilio en Popayán o en Ciudad Jardín.',
   },
 
   nav: { carta: 'La carta', acido: 'Ácidómetro', local: 'El local', pedir: 'Pedir' },
 
-  // Inicio con video (bandas en progreso de scroll 0 a 1; puntos de partida)
+  // Inicio: dos líneas como máximo (regla de la referencia)
   hero: {
+    arriba: 'Mango biche, granizados y micheladas en Popayán',
+    titulo: ['Ácido que', 'engancha.'],
+    desde: (precio) => `Desde ${precio}, a domicilio`, // precio = el sencillo más barato de la carta
+  },
+
+  // Escena del Maracumanguss: el video avanza con el scroll. rango = avance del video (0 a 1).
+  escena: {
+    etiqueta: 'El más pedido',
     bandas: [
-      { rango: [0.0, 0.16], titulo: 'Bocas aguadas en', sub: 'Ácido, picante y hecho en Popayán.', entrada: 'carga' },
-      { rango: [0.2, 0.38], numero: '3', sub: 'Mango biche.', entrada: 'cae' },
-      { rango: [0.44, 0.62], numero: '2', sub: 'Limón y sal.', entrada: 'sal' },
-      { rango: [0.68, 0.84], numero: '1', sub: 'Chamoy y Tajín.', entrada: 'golpe' },
-      { rango: [0.88, 1.0], titulo: '¿Ya se te hizo agua la boca?', sub: 'Granizados, especiales, micheladas y pepinos lokos. A domicilio en Popayán o en nuestro local de Ciudad Jardín.', entrada: 'final' },
+      { rango: [0.02, 0.17], titulo: 'Jugo de maracuyá.', sub: 'Primero, el jugo.' },
+      { rango: [0.19, 0.32], titulo: 'Granizado.', sub: 'Hielo raspado hasta el borde.' },
+      { rango: [0.35, 0.49], titulo: 'Mango biche.', sub: 'En trocitos, ácido como debe ser.' },
+      { rango: [0.51, 0.64], titulo: 'Tajín.', sub: 'Chile, limón y sal encima.' },
     ],
     pista: 'Baja para armarlo',
-    cargando: 'Cargando el video',
   },
 
-  // Inicio fijo (celular y "reducir movimiento")
-  heroFijo: {
-    titulo: 'Bocas aguadas en 3, 2, 1.',
-    sub: 'Mango biche, granizados y micheladas con chamoy y Tajín. A domicilio en Popayán.',
-  },
+  // Cinta que corre con el scroll entre la escena y los destacados
+  cinta: ['Ácido de verdad', 'Mango biche', 'Chamoy y Tajín', 'Hecho en Popayán'],
 
-  botones: { pedir: 'Pedir por WhatsApp', verCarta: 'Ver la carta', comoLlegar: 'Cómo llegar', agregar: 'Agregar', verEnCarta: 'Ver en la carta' },
+  destacados: { titulo: 'Los que más piden', de: 'De', pedir: 'Pedir este', elegir: (n) => `Ver ${n}` },
 
-  somos: {
-    etiqueta: 'Somos MANGUSS',
-    // {mango} y {chamoy} se reemplazan por una mini foto dentro de la línea
-    texto: 'Hacemos {mango} biche, granizados y bocas aguadas con {chamoy} para los que aman lo ácido, lo súper ácido y lo hiper ácido.',
-    notas: ['4,7 en Google', '32,7 mil en Instagram', 'Ciudad Jardín, Popayán'],
-  },
+  botones: { pedir: 'Pedir por WhatsApp', verCarta: 'Ver la carta', comoLlegar: 'Cómo llegar', agregar: 'Agregar', pedirEste: 'Pedir este' },
 
-  arma: {
-    titulo: 'Así se arma un Manguss',
-    pasos: [
-      { num: '3', nombre: 'Mango biche', frase: 'Mango biche, ácido como debe ser.', img: 'k1' },
-      { num: '2', nombre: 'Limón y sal', frase: 'Limón y sal, lo justo para que pique la lengua.', img: 'k2' },
-      { num: '1', nombre: 'Chamoy y Tajín', frase: 'Chamoy y Tajín. Aquí ya no hay vuelta atrás.', img: 'k3' },
+  // Momentos: líneas gigantes que corren de lado; foto = id de producto (fotos reales de OlaClick)
+  momentos: {
+    titulo: 'Para cada momento del día.',
+    lineas: [
+      { antes: 'Para', foto: 'maracumanguss', despues: 'el calor' },
+      { antes: 'Para', foto: 'combo-l', despues: 'compartir' },
+      { antes: 'Para', foto: 'pepinos-lokos', despues: 'el antojo' },
     ],
-    remate: '¿Quieres más? Tenemos 20 adiciones.',
+  },
+
+  llamado: {
+    titulo: ['¿Y si', 'pedimos?'],
+    texto: 'A domicilio en Popayán o en nuestro local de Ciudad Jardín. Arma tu pedido y envíalo por WhatsApp.',
   },
 
   acido: {
     titulo: '¿Qué tan ácido eres?',
-    instruccion: 'Mantén presionado para subir el ácido.',
-    boton: 'Subir el ácido',
+    instruccion: 'El ácido sube mientras mantienes presionado el botón. Suéltalo en el nivel que quieras.',
+    pista: 'Mantén presionado',
+    boton: 'Mantén presionado',
+    subiendo: 'Subiendo…',
+    reiniciar: 'Empezar de nuevo',
+    nivel: (n) => `Tu nivel: ${n}. Toca un producto para pedirlo.`,
     listo: 'Hasta el fondo. Estos son los tuyos:',
   },
 
-  carta: { titulo: 'La carta', todo: 'Todo', contador: (n) => `${n} productos`, nuevo: 'Nuevo', importado: 'Importado 🇲🇽' },
+  carta: {
+    titulo: 'La carta', todo: 'Todo', contador: (n) => `${n} productos`, nuevo: 'Nuevo', importado: 'Importado 🇲🇽',
+    anterior: 'Producto anterior', siguiente: 'Producto siguiente', toca: 'Toca la foto para pedir', posicion: (i, n) => `${i} de ${n}`,
+  },
+
+  // Ventana de pedido de un producto (se abre al tocar la foto en la carta o en el ácidómetro)
+  producto: { cantidad: 'Cantidad', menos: 'Uno menos', mas: 'Uno más', agregar: 'Agregar al pedido', pedirYa: 'Pedir solo esto', cerrar: 'Cerrar', agregado: 'Agregado a tu pedido' },
+
+  // Números gigantes que entran desenfocados (datos de NEGOCIO)
+  numeros: {
+    titulo: (nombre) => `${nombre} en números`,
+    google: (o) => [`en Google, con ${o} opiniones.`, 'La gente vuelve por el ácido.'],
+    instagram: ['personas nos siguen en Instagram.', 'Síguenos y antójate.'],
+  },
 
   resena: {
     frase: 'Si eres amante de lo ácido, súper ácido o hiper ácido, este es el lugar.',
@@ -64,6 +84,7 @@ export const TEXTOS = {
 
   local: {
     titulo: 'Ven a Ciudad Jardín',
+    hora: 'es la hora en Popayán.',
     horarioTitulo: 'Horario',
     abierto: 'Abierto ahora',
     cerrado: 'Cerrado ahora',
@@ -84,6 +105,8 @@ export const TEXTOS = {
 
   pie: {
     titulo: '¿Ya se te hizo agua la boca?',
+    juega: 'Agarra un vaso y lánzalo. Tócalo para pedirlo.',
+    redes: { instagram: 'Instagram', tiktok: 'TikTok', rappi: 'Rappi' },
     privacidad: 'Aviso de privacidad [PENDIENTE]',
     nota: 'Fotos del video y de las secciones hechas con IA a partir de fotos reales; se cambiarán por fotos del local.',
   },

@@ -94,4 +94,14 @@ export const NIVELES_ACIDO = [
   { id: 'hiper', nombre: 'Hiper ácido', frase: 'Ácido con picante. Aquí ya no hay vuelta atrás.', productos: ['manguss-hot', 'pepinos-lokos', 'michelada-hot-cerveza'] },
 ];
 
+// Destacados (sección fija con el vaso 3D): el 1.º es el más vendido según "Destacados" de OlaClick.
+// color = variable de config/tema.css para el fondo y el granizado del vaso 3D.
+export const DESTACADOS = [
+  { id: 'maracumanguss', color: '--maracuya' },
+  { id: 'explosion-acida', color: '--lima-claro' },
+  { id: 'granizado-manguss', color: '--mango-claro' },
+  { id: 'manguss-hot', color: '--mango' },
+  { id: 'pepinos-lokos', color: '--pepino' },
+];
+
 export const porId = (id) => PRODUCTOS.find((p) => p.id === id);

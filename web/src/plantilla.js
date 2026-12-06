@@ -1,7 +1,7 @@
 // Arma el HTML de toda la página a partir de config/. Se ejecuta al compilar (vite.config.js),
 // así la página llega completa (buena para Google) y ningún texto vive fuera de config/.
 import { NEGOCIO, horaBonita } from '../config/negocio.js';
-import { CATEGORIAS, PRODUCTOS, NIVELES_ACIDO, porId } from '../config/menu.js';
+import { CATEGORIAS, PRODUCTOS, NIVELES_ACIDO, DESTACADOS, porId } from '../config/menu.js';
 import { TEXTOS as T } from '../config/textos.js';
 
 export const precio = (n) => '$ ' + new Intl.NumberFormat('es-CO').format(n);
@@ -11,7 +11,6 @@ const foto = (id) => `/productos/${id}.webp`;
 
 // Dibujos a mano (como la pared del carrito): se dibujan solos con el scroll
 const DIBUJOS = {
-  mango: '<path d="M30 70c-14-20 2-52 30-56 22-3 36 14 30 34-6 22-34 40-60 22z"/><path d="M58 15c4-6 10-9 16-9"/><path d="M61 13c-6-5-13-5-18-1 6 4 12 4 18 1z"/>',
   limon: '<circle cx="50" cy="50" r="34"/><path d="M50 16v68M16 50h68M26 26l48 48M74 26 26 74"/>',
   sandia: '<path d="M12 40a38 38 0 0 0 76 0z"/><path d="M20 40a30 30 0 0 0 60 0"/><path d="M38 52v4M50 56v4M62 52v4"/>',
 };
@@ -32,113 +31,173 @@ function nav() {
 </nav>`;
 }
 
+// letras sueltas para las entradas que saltan (el texto completo queda para Google y lectores)
+const letras = (texto) => `<span class="solo-lector">${esc(texto)}</span><span aria-hidden="true">${[...texto].map((c, i) => (c === ' ' ? ' ' : `<span class="letra" style="--i:${i}">${esc(c)}</span>`)).join('')}</span>`;
+
+// Apertura de 1,3 s: MANGUSS salta letra por letra y suben franjas en arco con los colores de los productos
+function apertura() {
+  const franjas = ['--maracuya', '--mango', '--chamoy', '--lima-claro', '--verde-logo'];
+  return `<div class="apertura" aria-hidden="true">
+  <p class="apertura-logo">${[...NEGOCIO.nombre].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</p>
+  ${franjas.map((c, i) => `<span class="franja" style="--c:var(${c});--i:${i}"></span>`).join('')}
+</div>`;
+}
+
 function hero() {
-  const bandas = T.hero.bandas.map((b, i) => {
-    const titulo = b.numero
-      ? `<p class="numero" data-partir aria-hidden="true">${b.numero}</p>`
-      : i === 0
-        ? `<h1 class="banda-titulo" data-partir>${esc(b.titulo)}<span class="solo-lector"> 3, 2, 1</span></h1>`
-        : `<h2 class="banda-titulo" data-partir>${esc(b.titulo)}</h2>`;
-    const botones = b.entrada === 'final'
-      ? `<div class="banda-botones">${botonPedir()}<a class="btn btn-sec" href="#carta">${T.botones.verCarta}</a></div>` : '';
-    return `<div class="banda banda-${b.entrada}" data-a="${b.rango[0]}" data-b="${b.rango[1]}" data-entrada="${b.entrada}">
-      ${titulo}<p class="banda-sub">${esc(b.sub)}</p>${botones}</div>`;
-  }).join('');
+  const desde = T.hero.desde(precio(Math.min(...PRODUCTOS.filter((p) => p.cat === 'sencillos').map((p) => p.precio))));
+  return `<section class="hero" id="inicio" aria-labelledby="hero-t">
+  <p class="hero-arriba">${esc(T.hero.arriba)}</p>
+  <h1 class="hero-titulo" id="hero-t">${T.hero.titulo.map((l) => `<span class="hero-linea">${letras(l)}</span>`).join(' ')}</h1>
+  <div class="vaso hero-vaso" data-vaso="hero"><img class="vaso-respaldo" src="/productos/maracumanguss.webp" alt="" width="800" height="800"></div>
+  <div class="hero-pie">
+    <p class="hero-desde">${esc(desde)}</p>
+    <div class="hero-botones">${botonPedir()}<a class="btn btn-sec" href="#carta">${T.botones.verCarta}</a></div>
+  </div>
+</section>`;
+}
 
-  return `<section class="hero" id="inicio" aria-label="Inicio">
-  <div class="hero-escena">
-    <div class="hero-poster"></div>
-    <video class="hero-video" preload="none" muted playsinline aria-hidden="true" tabindex="-1"></video>
-    <div class="hero-velo" aria-hidden="true"></div>
+// Escena del Maracumanguss: el video avanza con el scroll (escena.js); los textos entran por hito
+function escena() {
+  const p = porId('maracumanguss');
+  const bandas = T.escena.bandas.map((b) => `<div class="banda" data-a="${b.rango[0]}" data-b="${b.rango[1]}">
+    <h2 class="banda-titulo">${esc(b.titulo)}</h2><p class="banda-sub">${esc(b.sub)}</p></div>`).join('');
+  return `<section class="escena" id="maracumanguss" aria-labelledby="escena-t">
+  <div class="escena-fija">
+    <img class="escena-poster" src="/img/maracumanguss-poster.webp" alt="" width="1920" height="1080">
+    <video class="escena-video" preload="none" muted playsinline aria-hidden="true" tabindex="-1"></video>
+    <img class="escena-foto" src="/img/maracumanguss-final.webp" alt="${esc(p.nombre)}" width="1920" height="1080" loading="lazy">
+    <p class="etiqueta escena-etiqueta">${T.escena.etiqueta}</p>
     ${bandas}
-    <div class="hero-carga" aria-hidden="true">
+    <div class="banda banda-final" data-a="0.72" data-b="1">
+      <h2 class="banda-nombre" id="escena-t">${esc(p.nombre)}</h2>
+      <p class="banda-sub">${esc(p.desc)} <span class="mono">${precio(p.precio)}</span></p>
+      <div class="banda-botones"><button class="btn btn-pedir" type="button" data-ver-producto="${p.id}">${T.botones.pedirEste}</button></div>
+    </div>
+    <div class="escena-carga" aria-hidden="true">
       <svg class="anillo" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="126" style="stroke-dashoffset:var(--ld,126)"/></svg>
-      <span>${T.hero.pista}</span>
+      <span>${T.escena.pista}</span>
     </div>
-    <div class="hero-progreso" aria-hidden="true"></div>
-  </div>
-  <div class="hero-fijo">
-    <img src="/img/k3.webp" alt="" width="1920" height="1080" fetchpriority="high">
-    <div class="hero-fijo-texto">
-      <p class="hero-fijo-titulo">${esc(T.heroFijo.titulo)}</p>
-      <p>${esc(T.heroFijo.sub)}</p>
-      ${botonPedir()}
-    </div>
+    <div class="escena-progreso" aria-hidden="true"></div>
   </div>
 </section>`;
 }
 
-function somos() {
-  const mini = (img) => `<span class="mini" aria-hidden="true"><img src="/img/${img}.webp" alt="" loading="lazy"></span>`;
-  const texto = esc(T.somos.texto)
-    .replace('{mango}', `mango ${mini('k1')}`)
-    .replace('{chamoy}', `chamoy ${mini('k3')}`);
-  return `<section class="somos" id="somos" aria-labelledby="somos-t">
-  <div class="somos-texto">
-    <p class="etiqueta" id="somos-t">${T.somos.etiqueta}</p>
-    <p class="manifiesto" data-palabras>${texto}</p>
+function cinta() {
+  const fila = T.cinta.map((t) => `<span>${esc(t)}</span><img src="/img/logo.webp" alt="" width="52" height="52">`).join('');
+  return `<div class="cinta" aria-hidden="true"><p class="cinta-fila">${fila.repeat(3)}</p><p class="cinta-fila cinta-vuelta">${fila.repeat(3)}</p></div>`;
+}
+
+// Destacados: sección fija con el vaso 3D; cada hito cambia producto, color y nombre gigante
+function destacados() {
+  const lista = DESTACADOS.map((d) => ({ ...d, p: porId(d.id) }));
+  const primero = lista[0];
+  return `<section class="destacados" id="destacados" aria-labelledby="dest-t" style="--n:${lista.length}">
+  <div class="dest-fijo" style="--color:var(${primero.color})">
+    <div class="dest-circulo" aria-hidden="true"></div>
+    <h2 class="solo-lector" id="dest-t">${T.destacados.titulo}</h2>
+    <p class="dest-palabra" aria-hidden="true"><span>${T.destacados.de}</span><span data-dest-nombre>${esc(primero.p.nombre)}</span></p>
+    <div class="vaso dest-vaso" data-vaso="destacados"><img class="vaso-respaldo" data-dest-foto src="/productos/${primero.id}.webp" alt="" width="800" height="800"></div>
+    <div class="dest-texto" aria-live="polite">
+      <p class="etiqueta">${T.destacados.titulo}</p>
+      <h3 class="dest-nombre" data-dest-titulo>${esc(primero.p.nombre)}</h3>
+      <p class="dest-desc" data-dest-desc>${esc(primero.p.desc)}</p>
+      <p class="mono dest-precio" data-dest-precio>${precio(primero.p.precio)}</p>
+      <button class="btn btn-pedir" type="button" data-dest-pedir data-ver-producto="${primero.id}">${T.destacados.pedir}</button>
+    </div>
+    <ul class="dest-selector">${lista.map((d, i) => `<li><button type="button" data-dest="${i}" aria-label="${esc(T.destacados.elegir(d.p.nombre))}"${i ? '' : ' aria-current="true"'}><img src="/productos/${d.id}.webp" alt="" width="64" height="64" loading="lazy"></button></li>`).join('')}</ul>
   </div>
-  <svg class="hilos" aria-hidden="true"></svg>
-  <aside class="somos-margen">
-    <ul>${T.somos.notas.map((n) => `<li class="nota"><span class="punto"></span>${esc(n)}</li>`).join('')}</ul>
-  </aside>
-  ${dibujo('mango', 'dibujo-somos')}
 </section>`;
 }
 
-function arma() {
-  return `<section class="arma" id="arma" aria-labelledby="arma-t">
-  <div class="arma-fijo">
-    <h2 class="titulo" id="arma-t">${T.arma.titulo}</h2>
-    <div class="tira">${T.arma.pasos.map((p) => `<figure class="cuadro"><img src="/img/${p.img}.webp" alt="${esc(p.nombre)}" loading="lazy" width="1920" height="1080"></figure>`).join('')}</div>
-    <div class="regla"><div class="regla-linea"><span class="regla-lleno"></span></div>
-      <ol>${T.arma.pasos.map((p) => `<li><b>${p.num}</b> ${esc(p.nombre)}<span class="regla-frase">${esc(p.frase)}</span></li>`).join('')}</ol>
-    </div>
-    <a class="enlace" href="#carta" data-filtro-ir="adiciones">${T.arma.remate}</a>
+function momentos() {
+  return `<section class="momentos" aria-labelledby="mom-t">
+  <h2 class="titulo" id="mom-t">${esc(T.momentos.titulo)}</h2>
+  ${T.momentos.lineas.map((l, i) => `<p class="momento" data-lado="${i % 2 ? 1 : -1}" aria-hidden="true">${esc(l.antes)} <img src="/productos/${l.foto}.webp" alt="" width="800" height="800" loading="lazy"> ${esc(l.despues)}</p>`).join('')}
+  <p class="solo-lector">${T.momentos.lineas.map((l) => `${l.antes} ${l.despues}`).join('. ')}.</p>
+</section>`;
+}
+
+function llamado() {
+  return `<section class="llamado" aria-labelledby="llamado-t">
+  <img class="llamado-foto" src="/img/maracumanguss-final.webp" alt="" width="1920" height="1080" loading="lazy">
+  <div class="llamado-tarjeta oscuro">
+    <h2 class="llamado-titulo" id="llamado-t">${T.llamado.titulo.map(esc).join('<br>')}</h2>
+    <p>${esc(T.llamado.texto)}</p>
+    <div class="llamado-botones">${botonPedir()}<a class="btn btn-sec" href="${NEGOCIO.mapa}" target="_blank" rel="noopener">${T.botones.comoLlegar}</a></div>
   </div>
 </section>`;
 }
 
 function acido() {
-  return `<section class="acido" id="acido" aria-labelledby="acido-t">
+  return `<section class="acido oscuro" id="acido" aria-labelledby="acido-t">
   <h2 class="titulo" id="acido-t">${T.acido.titulo}</h2>
   <p class="acido-instr">${T.acido.instruccion}</p>
   <div class="acido-medidor" role="meter" aria-valuemin="0" aria-valuemax="${NIVELES_ACIDO.length}" aria-valuenow="0" aria-label="Nivel de ácido">
     <div class="acido-lleno"></div>
     <ol>${NIVELES_ACIDO.map((n) => `<li>${esc(n.nombre)}</li>`).join('')}</ol>
   </div>
-  <button class="btn btn-acido" type="button" data-sostener>${T.acido.boton}</button>
+  <div class="acido-controles">
+    <p class="acido-pista" aria-hidden="true"><span class="acido-dedo"></span>${T.acido.pista}</p>
+    <button class="btn-acido" type="button" data-sostener><span class="btn-acido-lleno" aria-hidden="true"></span><span data-acido-texto>${T.acido.boton}</span></button>
+    <button class="enlace acido-reiniciar" type="button" data-acido-reiniciar hidden>${T.acido.reiniciar}</button>
+  </div>
+  <p class="acido-estado" data-acido-estado aria-live="polite"></p>
   <div class="acido-niveles">${NIVELES_ACIDO.map((n, i) => `<div class="nivel" data-nivel="${i + 1}">
     <h3>${esc(n.nombre)}</h3><p>${esc(n.frase)}</p>
-    <ul>${n.productos.map((id) => { const p = porId(id); return `<li><a href="#p-${id}" data-ir-producto="${id}"><img src="${foto(id)}" alt="" loading="lazy" width="56" height="56">${esc(p.nombre)}<span class="mono">${precio(p.precio)}</span></a></li>`; }).join('')}</ul>
+    <ul>${n.productos.map((id) => { const p = porId(id); return `<li><button type="button" data-ver-producto="${id}"><img src="${foto(id)}" alt="" loading="lazy" width="56" height="56">${esc(p.nombre)}<span class="mono">${precio(p.precio)}</span></button></li>`; }).join('')}</ul>
   </div>`).join('')}</div>
   ${dibujo('limon', 'dibujo-acido')}
 </section>`;
 }
 
+export const etiquetas = (p) => [
+  ...(p.picante ? [`<span class="tag tag-pica" title="Picante">${'🌶'.repeat(p.picante)}</span>`] : []),
+  ...(p.etiquetas || []).map((e) => `<span class="tag">${T.carta[e]}</span>`),
+].join('');
+
+// Carta: carrusel 3D por categoría (referencia "circular testimonials"). Todos los productos van en el HTML
+// (Google los lee); movimiento.js muestra solo los de la categoría elegida. Tocar la foto abre la ventana de pedido.
 function carta() {
-  const etiquetas = (p) => [
-    ...(p.picante ? [`<span class="tag tag-pica" title="Picante">${'🌶'.repeat(p.picante)}</span>`] : []),
-    ...(p.etiquetas || []).map((e) => `<span class="tag">${T.carta[e]}</span>`),
-  ].join('');
-  const filas = PRODUCTOS.map((p) => `<li class="fila" id="p-${p.id}" data-cat="${p.cat}" data-foto="${foto(p.id)}" tabindex="0">
-    <img class="fila-mini" src="${foto(p.id)}" alt="" loading="lazy" width="64" height="64">
-    <div class="fila-nombre"><h3>${esc(p.nombre)}</h3><p>${esc(p.desc)}</p></div>
-    <div class="fila-tags">${etiquetas(p)}</div>
-    <span class="fila-precio mono">${precio(p.precio)}</span>
-    <button class="fila-mas" type="button" data-agregar="${p.id}" aria-label="${T.botones.agregar} ${esc(p.nombre)}">+</button>
+  const primero = PRODUCTOS.find((p) => p.cat === CATEGORIAS[0].id);
+  const fotos = PRODUCTOS.map((p) => `<li class="producto" data-id="${p.id}" data-cat="${p.cat}">
+    <button class="producto-foto" type="button" data-ver-producto="${p.id}" aria-label="${esc(p.nombre)}, ${precio(p.precio)}"><img src="${foto(p.id)}" alt="" loading="lazy" width="800" height="800"></button>
+    <p class="solo-lector">${esc(p.desc)}</p>
   </li>`).join('');
   return `<section class="carta" id="carta" aria-labelledby="carta-t">
   <div class="carta-cabeza">
     <h2 class="titulo" id="carta-t">${T.carta.titulo}</h2>
-    <div class="filtros" role="group" aria-label="Filtrar la carta">
-      <button class="pildora activa" type="button" data-filtro="todo" aria-pressed="true">${T.carta.todo}</button>
-      ${CATEGORIAS.map((c) => `<button class="pildora" type="button" data-filtro="${c.id}" aria-pressed="false">${esc(c.nombre)}</button>`).join('')}
+    <div class="filtros" role="group" aria-label="Categorías de la carta">
+      ${CATEGORIAS.map((c, i) => `<button class="pildora${i ? '' : ' activa'}" type="button" data-filtro="${c.id}" aria-pressed="${!i}">${esc(c.nombre)}</button>`).join('')}
     </div>
   </div>
-  <ul class="filas">${filas}</ul>
-  <p class="carta-cuenta mono" data-cuenta aria-live="polite">${T.carta.contador(PRODUCTOS.length)}</p>
-  <img class="foto-cursor" alt="" aria-hidden="true">
+  <div class="carrusel" data-carrusel role="region" aria-roledescription="carrusel" aria-label="${T.carta.titulo}" tabindex="0">
+    <ul class="carrusel-fotos">${fotos}</ul>
+    <div class="carrusel-info">
+      <div class="carrusel-texto" data-info aria-live="polite">
+        <p class="etiqueta" data-info-cat>${esc(CATEGORIAS[0].nombre)}</p>
+        <h3 class="carrusel-nombre" data-info-nombre>${esc(primero.nombre)}</h3>
+        <p class="carrusel-precio mono" data-info-precio>${precio(primero.precio)}</p>
+        <p class="carrusel-desc" data-info-desc>${esc(primero.desc)}</p>
+        <div class="carrusel-tags" data-info-tags>${etiquetas(primero)}</div>
+      </div>
+      <div class="carrusel-acciones">
+        <button class="btn btn-pedir" type="button" data-info-pedir data-ver-producto="${primero.id}">${T.botones.agregar}</button>
+        <button class="btn-flecha" type="button" data-anterior aria-label="${T.carta.anterior}"><span aria-hidden="true">←</span></button>
+        <button class="btn-flecha" type="button" data-siguiente aria-label="${T.carta.siguiente}"><span aria-hidden="true">→</span></button>
+        <span class="mono carrusel-pos" data-info-pos></span>
+      </div>
+      <p class="etiqueta carrusel-pista">${T.carta.toca}</p>
+    </div>
+  </div>
+</section>`;
+}
+
+// Números gigantes que entran desenfocados (referencia "Norte")
+function numeros() {
+  const fila = (n, leyenda, der) => `<div class="cifra${der ? ' cifra-der' : ''}"><p class="cifra-n" data-desenfoque>${n}</p><p class="cifra-leyenda">${leyenda.map(esc).join('<br>')}</p></div>`;
+  return `<section class="numeros" aria-label="${T.numeros.titulo(NEGOCIO.nombre)}">
+  ${fila(`${NEGOCIO.google.nota} ★`, T.numeros.google(NEGOCIO.google.opiniones))}
+  ${fila(NEGOCIO.seguidores, T.numeros.instagram, true)}
 </section>`;
 }
 
@@ -159,6 +218,8 @@ function local() {
   return `<section class="local" id="local" aria-labelledby="local-t">
   <div class="local-datos">
     <h2 class="titulo" id="local-t">${T.local.titulo}</h2>
+    <p class="reloj" aria-hidden="true"><span data-reloj-h>--</span><span class="reloj-dos">:</span><span data-reloj-m>--</span></p>
+    <p class="reloj-leyenda">${T.local.hora}</p>
     <p class="local-dir">${esc(NEGOCIO.direccion)}</p>
     <p class="estado" data-estado></p>
     <h3>${T.local.horarioTitulo}</h3>
@@ -175,15 +236,16 @@ function local() {
 }
 
 function pie() {
-  return `<footer class="pie">
+  return `<footer class="pie oscuro">
   <div class="pie-cta"><h2 class="titulo">${T.pie.titulo}</h2>${botonPedir('btn-grande')}</div>
+  <div class="pie-fisica" data-fisica><p class="etiqueta pie-juega">${T.pie.juega}</p></div>
   <ul class="pie-redes">
-    <li><a href="${NEGOCIO.instagram}" target="_blank" rel="noopener">Instagram</a></li>
-    <li><a href="${NEGOCIO.tiktok}" target="_blank" rel="noopener">TikTok</a></li>
-    <li><a href="${NEGOCIO.rappi}" target="_blank" rel="noopener">Rappi</a></li>
+    <li><a href="${NEGOCIO.instagram}" target="_blank" rel="noopener">${T.pie.redes.instagram}</a></li>
+    <li><a href="${NEGOCIO.tiktok}" target="_blank" rel="noopener">${T.pie.redes.tiktok}</a></li>
+    <li><a href="${NEGOCIO.rappi}" target="_blank" rel="noopener">${T.pie.redes.rappi}</a></li>
   </ul>
-  <p class="pie-letras" aria-hidden="true">${NEGOCIO.nombre}</p>
   <p class="pie-legal">${esc(NEGOCIO.direccion)} · ${T.pie.privacidad}<br>${esc(T.pie.nota)}</p>
+  <p class="pie-letras" aria-hidden="true">${NEGOCIO.nombre}</p>
 </footer>`;
 }
 
@@ -195,11 +257,29 @@ function carrito() {
   <p class="carrito-vacio" data-vacio>${T.carrito.vacio}</p>
   <div class="carrito-pie"><span>${T.carrito.total}</span><span class="mono" data-total>${precio(0)}</span></div>
   <a class="btn btn-pedir" data-enviar target="_blank" rel="noopener" href="${wa(T.carrito.mensajeSimple)}">${T.carrito.enviar}</a>
+</dialog>
+<dialog class="producto-dialogo" aria-labelledby="pd-nombre">
+  <button type="button" class="carrito-cerrar pd-cerrar" data-cerrar-producto aria-label="${T.producto.cerrar}">×</button>
+  <img class="pd-foto" data-pd-foto alt="" width="800" height="800">
+  <div class="pd-cuerpo">
+    <p class="etiqueta" data-pd-cat></p>
+    <h2 class="pd-nombre" id="pd-nombre" data-pd-nombre></h2>
+    <p class="pd-desc" data-pd-desc></p>
+    <div class="carrusel-tags" data-pd-tags></div>
+    <div class="pd-fila">
+      <span class="pd-precio mono" data-pd-precio></span>
+      <div class="carrito-cant" role="group" aria-label="${T.producto.cantidad}">
+        <button type="button" data-pd-menos aria-label="${T.producto.menos}">−</button><b data-pd-cant aria-live="polite">1</b><button type="button" data-pd-mas aria-label="${T.producto.mas}">+</button>
+      </div>
+    </div>
+    <button class="btn btn-pedir" type="button" data-pd-agregar>${T.producto.agregar}</button>
+    <a class="btn btn-sec" data-pd-ya target="_blank" rel="noopener" href="${wa(T.carrito.mensajeSimple)}">${T.producto.pedirYa}</a>
+  </div>
 </dialog>`;
 }
 
 export function pagina() {
-  return `${nav()}<main id="main" tabindex="-1">${hero()}${somos()}${arma()}${acido()}${carta()}${resena()}${local()}</main>${pie()}${carrito()}`;
+  return `${apertura()}${nav()}<main id="main" tabindex="-1">${hero()}${escena()}${cinta()}${destacados()}${acido()}${carta()}${momentos()}${numeros()}${resena()}${llamado()}${local()}</main>${pie()}${carrito()}`;
 }
 
 export function cabeza() {

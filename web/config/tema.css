@@ -1,34 +1,67 @@
 /* Tokens de diseño: el único lugar con colores, letras y medidas.
-   Colores del logo muestreados: lima #DBEE78, verde #02B17F, naranja #FF9E53. */
+   Dirección (sesión 3, referencia "Scoopie"): fondos claros que cambian por sección, partiendo del verde lima
+   del video del Maracumanguss (muestreado: 161 191 115), tinta verde muy oscura para leer, el rojo chamoy
+   SOLO para pedir y el naranja mango como luz. Secciones oscuras (.oscuro) para el ácidómetro y el pie. */
 :root {
-  --lienzo: #f7f7e9;          /* crema con toque de lima, nunca blanco puro */
-  --panel: #eef2d4;
-  --lima: #dbee78;            /* fondo del logo */
-  --verde-logo: #02b17f;      /* letras del logo: solo títulos grandes y detalles */
-  --texto: #1c3a1e;           /* verde oscuro para leer */
-  --texto-2: #4c5c44;
-  --filete: #d9dcc1;
-  --acento: #c8321a;          /* rojo chamoy: SOLO pedir y el foco */
-  --acento-hover: #a92713;
+  --lima-fondo: #a1bf73;      /* = fondo del video: la escena se funde con la página */
+  --lima-claro: #dbee78;      /* fondo del logo */
+  --crema: #f6f1df;
+  --verde-logo: #02b17f;
+  --verde-noche: #10240f;     /* secciones oscuras */
+  --mango: #ff9e53;
+  --mango-claro: #ffc46b;
+  --maracuya: #f2b53a;
+  --chamoy: #d63a1f;
+  --pepino: #7fb86a;
+
+  /* Roles (las secciones oscuras los cambian con .oscuro) */
+  --lienzo: var(--crema);
+  --panel: #fffaea;
+  --palabra: rgb(16 36 15 / .1);   /* palabras gigantes tono sobre tono */
+  --texto: #12240f;
+  --texto-2: #3d4c34;
+  --texto-3: #55624b;         /* ≈ 5,8:1 sobre crema: pasa AA en letra pequeña */
+  --filete: rgb(18 36 15 / .16);
+  --filete-fuerte: rgb(18 36 15 / .4);
+  --acento: var(--chamoy);    /* rojo chamoy: SOLO pedir */
+  --acento-hover: #b82e16;
   --sobre-acento: #fffbea;
-  --mango: #ff9e53;           /* salpicaduras del logo: un detalle por sección */
-  --lienzo-rgb: 247 247 233;  /* = --lienzo, para transparencias */
-  --texto-rgb: 28 58 30;      /* = --texto, para sombras y velos */
-  --sombra-texto: 0 1px 2px rgb(var(--lienzo-rgb) / .95), 0 3px 14px rgb(var(--lienzo-rgb) / .85), 0 10px 40px rgb(var(--lienzo-rgb) / .8);
+  --brillo-mango: 0 0 10px rgb(255 158 83 / .9), 0 0 26px rgb(255 158 83 / .45);
+  --lienzo-rgb: 246 241 223;  /* = --crema, para velos */
+  --texto-rgb: 18 36 15;      /* = --texto, para filetes */
 
   --letra-titulo: 'Bricolage Grotesque', system-ui, sans-serif;
   --letra-texto: 'Figtree', system-ui, sans-serif;
   --letra-mono: 'JetBrains Mono', ui-monospace, monospace;
 
-  --margen: clamp(18px, 4vw, 56px);
+  --margen: clamp(20px, 3.9vw, 72px);
   --radio: 18px;
+  --radio-grande: 36px;
   --radio-pildora: 999px;
 
   --curva: cubic-bezier(.22, 1, .36, 1);
   --curva-entrada: cubic-bezier(.16, 1, .3, 1);
+  --curva-snap: cubic-bezier(.3, .9, .2, 1);
+  --curva-rebote: cubic-bezier(.4, 2, .3, 1);
+  --sombra-foto: 0 18px 44px rgb(18 36 15 / .22);
   --rapido: 160ms;
   --medio: 320ms;
   --lento: 640ms;
 
-  --alto-hero: 1000vh;        /* distancia de scroll del video (≈ 14,5 s de video) */
+  --alto-escena: 520vh;       /* scroll del video del Maracumanguss (≈ 13,8 s de video) */
+  --alto-destacados: 360vh;   /* 5 productos destacados, uno por hito */
+}
+
+/* Secciones oscuras: los mismos roles sobre la noche verde */
+.oscuro {
+  --lienzo: var(--verde-noche);
+  --panel: #18321a;
+  --palabra: rgb(219 238 120 / .08);
+  --texto: #f2efe2;
+  --texto-2: #b9bfa8;
+  --texto-3: #9aa189;         /* ≈ 6:1 sobre --verde-noche */
+  --filete: rgb(242 239 226 / .16);
+  --filete-fuerte: rgb(242 239 226 / .36);
+  --lienzo-rgb: 16 36 15;
+  --texto-rgb: 242 239 226;
 }

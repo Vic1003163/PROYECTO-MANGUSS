@@ -15,7 +15,7 @@ export const NEGOCIO = {
   google: { nota: '4,7', opiniones: 96 },
   seguidores: '32,7 mil',
   urlPublica: 'https://manguss.pages.dev', // Cloudflare Pages; cambiar si se conecta un dominio propio
-  colorNavegador: '#f7f7e9', // barra del navegador en el celular (= --lienzo de tema.css)
+  colorNavegador: '#a1bf73', // barra del navegador en el celular (= --lima-fondo de tema.css)
   logoOrigen: 'https://assets.olaclick.app/companies/logos/8e1cbdb9-5019-487c-8053-f0a44c6f3c4e.webp',
 
   // [CONFIRMAR] OlaClick dice esto; Google dice que cierran a las 8:30 p. m.
